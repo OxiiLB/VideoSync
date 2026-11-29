@@ -28,29 +28,29 @@ Everyone in a room must connect to the same server. The server only relays sync 
 | Folder    | What it is                                                                  |
 |-----------|-----------------------------------------------------------------------------|
 | `app/`    | The browser extension, built with [WXT](https://wxt.dev), Vue 3 and TypeScript |
-| `server/` | The sync server, built with Node.js, Express and [Socket.IO](https://socket.io) |
+| `server/` | The sync server, built with Node.js, Express, [Socket.IO](https://socket.io) and TypeScript |
+| `packages/protocol/` | The message format shared by the extension and the server |
+| `e2e/`    | End-to-end tests that load the built extension into Chromium |
 
-Each folder is a separate npm project, so run its commands from inside that folder.
+The repo is a single npm workspace: run `npm install` once at the root and it installs everything.
 
 ## Requirements
 
-- [Node.js](https://nodejs.org) and npm
+- [Node.js](https://nodejs.org) 24 or later, and npm
 - A Chromium-based browser
 
 ## Running the server
 
 ```bash
-cd server
 npm install
-npm start
+npm start -w server
 ```
 
-The server listens on `http://localhost:3000`. If other people need to reach it from outside your local network, you'll need to expose it yourself, for example by forwarding the port on your router, running it on a VPS, or putting it behind a reverse proxy with HTTPS.
+The server listens on `http://localhost:3000` (set the `PORT` environment variable to change it). `http://localhost:3000/health` tells you whether it's running. If other people need to reach it from outside your local network, you'll need to expose it yourself, for example by forwarding the port on your router, running it on a VPS, or putting it behind a reverse proxy with HTTPS.
 
 ## Building and loading the extension
 
 ```bash
-cd app
 npm install
 npm run build
 ```
@@ -61,9 +61,21 @@ Then load it in your browser:
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select the `app/.output/chrome-mv3` folder.
 
-For development, `npm run dev` opens a browser with the extension loaded and reloads it whenever you change the code.
+For development, `npm run dev:app` opens a browser with the extension loaded and reloads it whenever you change the code, and `npm run dev:server` restarts the server on every change.
+
+## Tests
+
+```bash
+npm run typecheck   # type-check every package
+npm test            # unit and server tests (Vitest)
+npm run test:e2e    # build the extension and run the browser tests (Playwright)
+```
+
+The first time you run the browser tests, install Playwright's Chromium with `npx playwright install chromium`.
 
 ## Roadmap
+
+The full plan, with how each feature works and how it will be tested, is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - [x] Detect videos on any page, including ones added after the page loads
 - [ ] Connect the extension to a self-hosted server, with a configurable server address

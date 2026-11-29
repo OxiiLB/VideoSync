@@ -4,27 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-VideoSync is a browser extension that lets several users watch a video together in sync on any website: it detects `<video>` elements on the current page and synchronizes playback between participants. The repo has two independent npm projects, each with its own `package.json` and lockfile. Run commands from inside the relevant folder.
+VideoSync is an extension for Chromium-based browsers that lets several users watch a video together in sync on any website. Each group self-hosts the sync server. The full feature plan (rooms, sync, side panel, themes, plugins, chat, WebRTC calls), with milestones F0–F11, is in `docs/ROADMAP.md`. Follow its design decisions: plugins are compiled in at build time (Manifest V3 forbids running downloaded code), calls are peer-to-peer WebRTC, and the room UI lives in the Chromium side panel.
 
-- `app/` is the browser extension, built with [WXT](https://wxt.dev) and Vue 3 (TypeScript).
-- `server/` is the sync server, built with Express and Socket.IO (plain ESM JavaScript).
+The repo is one npm workspace (root `package.json`, single root lockfile). Run `npm install` at the root only.
+- `app/` (`@videosync/extension`): the extension, built with [WXT](https://wxt.dev) and Vue 3 (TypeScript). Chromium only, so there are no Firefox scripts.
+- `server/` (`@videosync/server`): the sync server, Express + Socket.IO in TypeScript, run directly with `tsx` (no build step). `src/app.ts` exports `createServer()` without listening, so tests can bind port 0; `src/index.ts` listens on `PORT` (default 3000).
+- `packages/protocol/` (`@videosync/protocol`): event names, payload types and zod schemas shared by both sides, consumed as TypeScript source (`exports` points at `src/index.ts`). Define every socket event here once, and have the server validate incoming payloads with its schema. Bump `PROTOCOL_VERSION` on incompatible changes.
 
-The project is at an early stage. The extension detects videos, but nothing connects it to the server yet. The server is still the Socket.IO chat tutorial: it serves `index.html` and relays `chat message` events. `sqlite`/`sqlite3` are listed as dependencies but not used yet.
+Status: F0 (foundations) is done. The server only has `GET /health`; rooms and sync (F1–F3) are next. Nothing connects the extension to the server yet.
 
 ## Commands
 
-Extension (`cd app`):
-- `npm install`: also runs `wxt prepare`, which generates `.wxt/` (the auto-import types and tsconfig that `tsconfig.json` extends).
-- `npm run dev` / `npm run dev:firefox`: dev build with HMR, opening a browser with the extension loaded.
-- `npm run build` / `npm run build:firefox`: production build into `.output/`.
-- `npm run zip`: package for store submission.
-- `npm run compile`: type-check with `vue-tsc --noEmit`.
+All from the repo root:
+- `npm run dev:app` / `npm run dev:server`: extension dev build with HMR (opens a browser) / server with auto-restart.
+- `npm run build`: production build of the extension into `app/.output/chrome-mv3`.
+- `npm run typecheck`: runs each workspace's `typecheck` (`vue-tsc` for the app, `tsc` elsewhere).
+- `npm test`: Vitest over all workspaces (root `vitest.config.ts`; tests are `*.test.ts` next to the code). Single file: `npx vitest run app/utils/videoActions.test.ts`; single test: add `-t "<name>"`.
+- `npm run test:e2e`: builds the extension, then runs Playwright tests in `e2e/` (`*.e2e.ts`). `e2e/fixtures.ts` provides a Chromium `context` with the extension loaded and its `extensionId`. Needs `npx playwright install chromium` once.
+- Workspace-specific: `npm <script> -w app|server|@videosync/protocol`.
 
-Server (`cd server`):
-- `npm start`: runs `node index.js` on http://localhost:3000.
-- `npm run dev`: uses `nodemon`, which is not in `devDependencies`, so it must be installed globally.
-
-There is no test framework and no linter configured in either project.
+`app`'s `postinstall` runs `wxt prepare`, which generates `app/.wxt/` (auto-import types and the tsconfig that `app/tsconfig.json` extends). CI (`.github/workflows/ci.yml`) runs typecheck, Vitest and the e2e tests. There is no linter yet.
 
 ## Extension architecture (WXT conventions)
 

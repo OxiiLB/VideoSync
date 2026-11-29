@@ -1,0 +1,17 @@
+{
+  "name": "@videosync/protocol",
+  "version": "0.0.1",
+  "description": "Socket event names, payload types and validation schemas shared by the VideoSync extension and server",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
