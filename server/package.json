@@ -1,6 +1,7 @@
 {
   "name": "socket-chat-example",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "my first socket.io app",
   "type": "module",
   "scripts": {
